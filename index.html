@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<title>Auto Market PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{margin:0;font-family:Arial;background:#f4f4f4}
+header{background:#111;color:#fff;padding:20px;text-align:center}
+section{background:#fff;margin:15px;padding:15px;border-radius:10px}
+input,select,button{padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc}
+button{background:#111;color:#fff;border:none}
+button.red{background:#b00020}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:15px}
+.car{background:#fff;border-radius:10px;padding:10px;box-shadow:0 4px 8px rgba(0,0,0,.1)}
+.car.premium{border:2px solid gold;background:#fffbea}
+.car img{width:100%;height:150px;object-fit:cover;border-radius:6px}
+.price{color:green;font-weight:bold}
+.lang{float:right}
+</style>
+</head>
+
+<body>
+
+<header>
+<select id="lang" class="lang" onchange="setLang(this.value)">
+<option value="hr">HR</option>
+<option value="en">EN</option>
+<option value="de">DE</option>
+<option value="it">IT</option>
+<option value="fr">FR</option>
+<option value="es">ES</option>
+<option value="pl">PL</option>
+</select>
+<h1 id="title"></h1>
+<p id="subtitle"></p>
+</header>
+
+<section>
+<h2 id="addTitle"></h2>
+<input id="marka">
+<input id="model">
+<input id="img">
+<select id="motor"></select>
+<select id="karoserija"></select>
+<input type="number" id="cijena">
+<button onclick="dodajAuto()" id="addBtn"></button>
+</section>
+
+<section>
+<h2 id="listTitle"></h2>
+<div class="cars" id="cars"></div>
+</section>
+
+<script>
+const t={
+hr:{title:"🚗 Auto Market PRO",subtitle:"Besplatni oglasi + Premium",
+add:"➕ Dodaj auto",list:"🚘 Oglasi",marka:"Marka",model:"Model",
+img:"URL slike",price:"Cijena €",addBtn:"Dodaj",
+premium:"PREMIUM OGLAS",
+motor:["Motor","Dizel","Benzin","Hibrid","Električni"],
+kar:["Karoserija","Limuzina","SUV","Karavan","Hatchback"]},
+en:{title:"🚗 Auto Market PRO",subtitle:"Free ads + Premium",
+add:"➕ Add car",list:"🚘 Listings",marka:"Brand",model:"Model",
+img:"Image URL",price:"Price €",addBtn:"Add",
+premium:"PREMIUM AD",
+motor:["Engine","Diesel","Petrol","Hybrid","Electric"],
+kar:["Body","Sedan","SUV","Wagon","Hatchback"]},
+de:{title:"🚗 Auto Markt PRO",subtitle:"Kostenlos + Premium",
+add:"➕ Auto hinzufügen",list:"🚘 Anzeigen",marka:"Marke",model:"Modell",
+img:"Bild URL",price:"Preis €",addBtn:"Hinzufügen",
+premium:"PREMIUM ANZEIGE",
+motor:["Motor","Diesel","Benzin","Hybrid","Elektro"],
+kar:["Karosserie","Limousine","SUV","Kombi","Kompakt"]},
+it:{title:"🚗 Auto Market PRO",subtitle:"Annunci gratuiti + Premium",
+add:"➕ Aggiungi auto",list:"🚘 Annunci",marka:"Marca",model:"Modello",
+img:"URL immagine",price:"Prezzo €",addBtn:"Aggiungi",
+premium:"ANNUNCIO PREMIUM",
+motor:["Motore","Diesel","Benzina","Ibrido","Elettrico"],
+kar:["Carrozzeria","Berlina","SUV","Station","Compatta"]},
+fr:{title:"🚗 Auto Market PRO",subtitle:"Annonces gratuites + Premium",
+add:"➕ Ajouter voiture",list:"🚘 Annonces",marka:"Marque",model:"Modèle",
+img:"URL image",price:"Prix €",addBtn:"Ajouter",
+premium:"ANNONCE PREMIUM",
+motor:["Moteur","Diesel","Essence","Hybride","Électrique"],
+kar:["Carrosserie","Berline","SUV","Break","Compacte"]},
+es:{title:"🚗 Auto Market PRO",subtitle:"Anuncios gratis + Premium",
+add:"➕ Añadir coche",list:"🚘 Anuncios",marka:"Marca",model:"Modelo",
+img:"URL imagen",price:"Precio €",addBtn:"Añadir",
+premium:"ANUNCIO PREMIUM",
+motor:["Motor","Diésel","Gasolina","Híbrido","Eléctrico"],
+kar:["Carrocería","Sedán","SUV","Familiar","Compacto"]},
+pl:{title:"🚗 Auto Market PRO",subtitle:"Darmowe + Premium",
+add:"➕ Dodaj auto",list:"🚘 Ogłoszenia",marka:"Marka",model:"Model",
+img:"URL zdjęcia",price:"Cena €",addBtn:"Dodaj",
+premium:"OGŁOSZENIE PREMIUM",
+motor:["Silnik","Diesel","Benzyna","Hybryda","Elektryczny"],
+kar:["Nadwozie","Sedan","SUV","Kombi","Hatchback"]}
+};
+
+let lang=localStorage.getItem("lang")||"hr";
+document.getElementById("lang").value=lang;
+
+let auta=JSON.parse(localStorage.getItem("auta"))||[];
+
+function setLang(l){lang=l;localStorage.setItem("lang",l);render()}
+function save(){localStorage.setItem("auta",JSON.stringify(auta))}
+
+function render(){
+const x=t[lang];
+title.innerText=x.title;subtitle.innerText=x.subtitle;
+addTitle.innerText=x.add;listTitle.innerText=x.list;
+marka.placeholder=x.marka;model.placeholder=x.model;
+img.placeholder=x.img;cijena.placeholder=x.price;
+addBtn.innerText=x.addBtn;
+
+motor.innerHTML=x.motor.map((m,i)=>`<option ${i?``:`value=""`}>${m}</option>`).join("");
+karoserija.innerHTML=x.kar.map((k,i)=>`<option ${i?``:`value=""`}>${k}</option>`).join("");
+
+draw();
+}
+
+function draw(){
+cars.innerHTML="";
+auta.sort((a,b)=>b.premium-a.premium);
+auta.forEach((a,i)=>{
+cars.innerHTML+=`
+<div class="car ${a.premium?'premium':''}">
+<img src="${a.img||'https://via.placeholder.com/300x200'}">
+<h3>${a.marka} ${a.model} ${a.premium?'💎':''}</h3>
+<p>${a.motor} · ${a.karoserija}</p>
+<p class="price">${a.cijena} €</p>
+${a.premium?`<strong>${t[lang].premium}</strong>`:""}
+<button class="red" onclick="del(${i})">🗑️</button>
+</div>`;
+});
+}
+
+function dodajAuto(){
+if(!marka.value||!model.value||!cijena.value){alert("Popuni sva polja");return;}
+const premium=confirm("Želiš li PREMIUM oglas?");
+auta.push({
+marka:marka.value,model:model.value,img:img.value,
+motor:motor.value,karoserija:karoserija.value,
+cijena:Number(cijena.value),premium
+});
+save();render();
+marka.value=model.value=img.value=cijena.value="";
+}
+
+function del(i){
+if(confirm("Obrisati oglas?")){
+auta.splice(i,1);save();draw();
+}
+}
+
+render();
+</script>
+
+</body>
+</html>
